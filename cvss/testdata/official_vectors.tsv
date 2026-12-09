@@ -1,0 +1,27 @@
+# 官方对照向量:每行三个字段,TAB 分隔——向量、期望分数、FIRST 官方定性等级。
+# 来源(独立于 go-cvss 库自带的测试):
+#   https://github.com/FIRSTdotOrg/cvss-resources 仓库 vectorFiles 目录下的
+#   base-threat-vectors 与 base-threat-scores 两个文件,
+#   raw 地址:
+#   https://raw.githubusercontent.com/FIRSTdotOrg/cvss-resources/main/vectorFiles/base-threat-vectors
+#   https://raw.githubusercontent.com/FIRSTdotOrg/cvss-resources/main/vectorFiles/base-threat-scores
+#   由 FIRST(Forum of Incident Response and Security Teams)官方维护,
+#   取用日期 2026-12-08。
+# 挑选规则:该文件是 Base+Threat 向量全集,为覆盖各分数与等级边界,从中
+# 逐条挑出下表 14 组;除 3.9 边界只有 E:U 取值、0.1 边界只有 E:U 取值外,
+# 其余均为 E:X(Exploit Maturity 未指定,Base 分语义)向量。分数与等级
+# 逐字取自官方 scores 文件同行记录。
+CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N/E:X	0	None
+CVSS:4.0/AV:A/AC:L/AT:P/PR:L/UI:P/VC:L/VI:L/VA:L/SC:L/SI:L/SA:L/E:U	0.1	Low
+CVSS:4.0/AV:A/AC:L/AT:P/PR:L/UI:P/VC:L/VI:L/VA:L/SC:L/SI:L/SA:L/E:X	1	Low
+CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:A/VC:L/VI:L/VA:L/SC:L/SI:L/SA:L/E:X	2	Low
+CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:L/VA:N/SC:H/SI:N/SA:N/E:U	3.9	Low
+CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:A/VC:L/VI:L/VA:L/SC:H/SI:N/SA:N/E:X	4	Medium
+CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:A/VC:L/VI:L/VA:L/SC:N/SI:H/SA:N/E:X	4	Medium
+CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:A/VC:L/VI:L/VA:L/SC:H/SI:H/SA:L/E:X	5	Medium
+CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:L/SI:L/SA:L/E:X	6.9	Medium
+CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:L/SI:L/SA:N/E:X	6.9	Medium
+CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:H/VI:L/VA:L/SC:L/SI:L/SA:L/E:X	7	High
+CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N/E:X	8.9	High
+CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:H/SC:H/SI:N/SA:N/E:X	9	Critical
+CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:X	10	Critical
