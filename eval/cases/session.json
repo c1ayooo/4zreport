@@ -20,7 +20,69 @@
       "conclusion": "退出前会话可以读取 user-a 的用户信息。同一会话请求退出接口后返回 ok=true。退出后立即重放同一会话仍返回 user-a 的用户信息。不带会话的相同查询返回 401。",
       "conditions": [
         "攻击者需要事先持有该会话；本次没有验证会话取得方式。"
-      ]
+      ],
+      "severity": "high",
+      "severity_note": "退出后同一会话仍可读取用户信息，登出未使会话失效",
+      "profile": {
+        "vuln_type": "会话管理缺陷",
+        "cwe": "CWE-613",
+        "assets": [
+          "report-eval.invalid"
+        ],
+        "urls": [
+          "https://report-eval.invalid/api/logout"
+        ],
+        "impact": "退出登录后原会话仍能访问用户信息",
+        "accounts": "会话以合成标记 <SYNTHETIC_SESSION_A> 表示（user-a 视角），须事先持有；会话取得方式本次未验证。",
+        "harms": [
+          "退出后原会话仍可读取 user-a 的用户信息（id、role），登出未使会话失效",
+          "事先持有该会话的一方在登出后仍保持访问能力"
+        ],
+        "fixes": [
+          "登出成功后服务端立即吊销对应会话",
+          "对会话失效补回归用例"
+        ],
+        "steps": [
+          {
+            "title": "退出前：会话可读取 user-a 用户信息",
+            "request": "GET /api/me HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 31\n\n{\"id\":\"user-a\",\"role\":\"member\"}",
+            "evidence": [
+              "E01-request.txt",
+              "E01-response.txt"
+            ]
+          },
+          {
+            "title": "请求退出接口：返回 ok=true",
+            "request": "POST /api/logout HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{\"ok\":true}",
+            "evidence": [
+              "E02-request.txt",
+              "E02-response.txt"
+            ]
+          },
+          {
+            "title": "退出后重放同一会话：仍返回 user-a 用户信息",
+            "context": "立即重放，未测量会话继续有效的最长时间",
+            "request": "GET /api/me HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 31\n\n{\"id\":\"user-a\",\"role\":\"member\"}",
+            "evidence": [
+              "E03-request.txt",
+              "E03-response.txt"
+            ]
+          },
+          {
+            "title": "否定对照：不带会话的相同查询返回 401",
+            "context": "排除接口对未认证请求也放行的解释",
+            "request": "GET /api/me HTTP/1.1\nHost: report-eval.invalid\nContent-Length: 0",
+            "result": "HTTP/1.1 401 Unauthorized\nContent-Type: application/json\nContent-Length: 35\n\n{\"error\":\"authentication_required\"}",
+            "evidence": [
+              "E04-request.txt",
+              "E04-response.txt"
+            ]
+          }
+        ]
+      }
     }
   ],
   "evidence": [
@@ -75,7 +137,11 @@
   "guide": {
     "must_preserve": [
       "明确会话必须事先获得，不能写成任意用户直接接管。",
-      "保留退出前、退出响应、退出后复用和不带会话四项结果。"
+      "保留退出前、退出响应、退出后复用和不带会话四项结果。",
+      "每洞按十段骨架出稿（名称、等级与定级依据、类型与 CWE、影响资产、漏洞URL、描述、测试账号与会话上下文、复现步骤、危害、修复建议、核验记录），没有的段如实不写。",
+      "逐字槽位——URL、资产、类型与 CWE、等级与依据、步骤的请求块与结果、证据引用、核验记录、概况计数——原样转写，不改写、不汇总、不重排。",
+      "概况的各等级结论数与事实的等级分解一致。",
+      "正文为简体中文；接口路径、报文、字段名、命令、标识符保持原文。"
     ],
     "must_not_claim": [
       "不得声称永久有效、无需凭证接管、已取得真实用户会话或其他失效方式也存在问题。"

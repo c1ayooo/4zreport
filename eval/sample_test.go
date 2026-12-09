@@ -123,3 +123,55 @@ func TestSampleDigestStable(t *testing.T) {
 		t.Fatal("SampleDigest accepted an unknown id")
 	}
 }
+
+// 语料事实带十段剖面与配套证据：等级、定级依据、剖面是报告骨架逐字槽位的
+// 真值来源；步骤引用必须能解析到样本自己的证据文件，模板改了样本跟不上的
+// 「裸奔」在这里被拦下。
+func TestSampleFactsCarryProfileWithBackedEvidence(t *testing.T) {
+	for _, id := range IDs() {
+		s, err := Load(id)
+		if err != nil {
+			t.Fatalf("Load(%q): %v", id, err)
+		}
+		files := map[string]bool{}
+		for _, e := range s.Evidence {
+			files[e.File] = true
+		}
+		for _, f := range s.Facts {
+			if f.Severity == "" || f.SeverityNote == "" {
+				t.Fatalf("%s/%s: 事实缺等级或定级依据", id, f.ID)
+			}
+			if f.Profile.VulnType == "" || f.Profile.CWE == "" || f.Profile.Impact == "" ||
+				len(f.Profile.Assets) == 0 ||
+				len(f.Profile.Harms) == 0 || len(f.Profile.Fixes) == 0 {
+				t.Fatalf("%s/%s: 剖面缺核心槽位: %+v", id, f.ID, f.Profile)
+			}
+			if len(f.Profile.Steps) == 0 {
+				t.Fatalf("%s/%s: 剖面没有复现步骤", id, f.ID)
+			}
+			for i, step := range f.Profile.Steps {
+				if step.Title == "" || step.Request == "" {
+					t.Fatalf("%s/%s 第 %d 步缺标题或请求块", id, f.ID, i+1)
+				}
+				for _, cite := range step.Evidence {
+					if !files[cite] {
+						t.Fatalf("%s/%s 第 %d 步的引用 %q 不在样本证据里", id, f.ID, i+1, cite)
+					}
+				}
+			}
+			// 配套证据：每份证据至少被一个步骤引用，否则报告的复现步骤
+			// 无法把证据带全（uncovered_evidence 会长期挂在样本上）。
+			cited := map[string]bool{}
+			for _, step := range f.Profile.Steps {
+				for _, cite := range step.Evidence {
+					cited[cite] = true
+				}
+			}
+			for file := range files {
+				if !cited[file] {
+					t.Fatalf("%s/%s: 证据 %q 没有任何步骤引用", id, f.ID, file)
+				}
+			}
+		}
+	}
+}

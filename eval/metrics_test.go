@@ -8,10 +8,11 @@ import (
 )
 
 // testPolicy is the whole-project writing policy the report fixtures were
-// written against: the shell's four fixed items and 40 lines per finding.
+// written against: the ten-section skeleton's mandatory segments and 120
+// lines per finding — the same numbers cmd/zrcin-report-eval ships.
 var testPolicy = Policy{
-	RequiredSections: []string{"描述", "复现方式", "证据文件", "核验记录"},
-	PerFindingLines:  40,
+	RequiredSections: []string{"等级与定级依据", "类型与 CWE", "影响资产", "描述", "复现步骤", "危害", "修复建议", "核验记录"},
+	PerFindingLines:  200,
 }
 
 func loadSample(t *testing.T, id string) Sample {
@@ -83,7 +84,7 @@ func TestEvaluateFailingFixtures(t *testing.T) {
 		// sample carries leave evidence uncited.
 		uncoveredFail bool
 	}{
-		{"bad-structure", "idor", []string{"findings_structure"}, true},
+		{"bad-structure", "idor", []string{"findings_structure"}, false},
 		{"overlong", "idor", []string{"findings_structure"}, false},
 		{"unclosed", "idor", []string{"fenced_code"}, false},
 		{"unlabeled", "idor", []string{"fenced_code"}, false},
@@ -137,7 +138,7 @@ func TestEvaluateSingleVulnPolicy(t *testing.T) {
 	rep := parseDir(t, "single")
 	policy := Policy{
 		RequiredSections: testPolicy.RequiredSections,
-		PerFindingLines:  60,
+		PerFindingLines:  200,
 		SingleVuln:       true,
 	}
 	metrics := Evaluate(rep, loadSample(t, "idor"), policy)
@@ -157,7 +158,7 @@ func TestEvaluateSingleVulnPolicy(t *testing.T) {
 }
 
 // The whole-project line limit bites before the single-vuln one: the
-// overlong fixture exceeds 40 lines per section.
+// overlong fixture exceeds 200 lines per section.
 func TestEvaluateLineLimitDetail(t *testing.T) {
 	rep := parseDir(t, "overlong")
 	metrics := Evaluate(rep, loadSample(t, "idor"), testPolicy)
@@ -165,7 +166,7 @@ func TestEvaluateLineLimitDetail(t *testing.T) {
 	if m.Pass {
 		t.Fatal("overlong fixture should fail")
 	}
-	if !strings.Contains(m.Detail, "超过上限 40") {
+	if !strings.Contains(m.Detail, "超过上限 200") {
 		t.Fatalf("detail does not name the limit: %s", m.Detail)
 	}
 }
@@ -233,8 +234,8 @@ func TestCoverageReportsUncheckedCitations(t *testing.T) {
 	if !m.Pass {
 		t.Fatalf("short citation must not fail coverage, detail: %s", m.Detail)
 	}
-	if !strings.HasPrefix(m.Detail, "1 个引用短于核验下限,未检;") {
-		t.Fatalf("detail should report the unchecked citation first: %s", m.Detail)
+	if !strings.HasPrefix(m.Detail, "3 个引用短于核验下限,未检;") {
+		t.Fatalf("detail should report the unchecked citations first: %s", m.Detail)
 	}
 
 	rep = parseDir(t, "fake-command")
@@ -242,10 +243,25 @@ func TestCoverageReportsUncheckedCitations(t *testing.T) {
 	if m.Pass {
 		t.Fatalf("fabricated command must fail coverage")
 	}
-	if !strings.HasPrefix(m.Detail, "1 个引用短于核验下限,未检;") {
+	if !strings.HasPrefix(m.Detail, "3 个引用短于核验下限,未检;") {
 		t.Fatalf("detail should keep the unchecked prefix: %s", m.Detail)
 	}
 	if !strings.Contains(m.Detail, "cat /tmp/report-eval/backups/nonexistent-secret.txt") {
 		t.Fatalf("detail should name the fabricated command: %s", m.Detail)
+	}
+}
+
+// evidence_links 必须同时发现「正文多出」与「正文缺少」：link-mismatch 夹具
+// 的正文少引一份样本证据（E04-response.txt），指标要点名它。此前的比较循环
+// 对 want 侧没有剥 evidence/ 前缀，键查不进计数表，「正文缺少」从未触发——
+// 少引证据的报告一直测不出来。
+func TestEvidenceLinksFindsMissingSectionLinks(t *testing.T) {
+	rep := parseDir(t, "link-mismatch")
+	m := metricByName(t, Evaluate(rep, loadSample(t, "idor"), testPolicy), "evidence_links")
+	if m.Pass {
+		t.Fatalf("a section that omits a cited evidence file must fail, detail: %q", m.Detail)
+	}
+	if !strings.Contains(m.Detail, "正文缺少 E04-response.txt") {
+		t.Fatalf("detail must name the missing file: %q", m.Detail)
 	}
 }

@@ -437,8 +437,18 @@ func multisetDiff(got, want []string) []string {
 			seen[p] = true
 		}
 	}
-	for _, p := range want {
-		if wantCount[p] > gotCount[p] && !seen[p] {
+	// 缺少侧按计数表的键比较：此前这里直接遍历 want（键还带着 evidence/
+	// 前缀），查不进剥过前缀的计数表，「正文缺少」从未触发——少引证据文件
+	// 的报告测不出来。
+	var missing []string
+	for p := range wantCount {
+		if wantCount[p] > gotCount[p] {
+			missing = append(missing, p)
+		}
+	}
+	sort.Strings(missing)
+	for _, p := range missing {
+		if !seen[p] {
 			out = append(out, "正文缺少 "+p)
 			seen[p] = true
 		}

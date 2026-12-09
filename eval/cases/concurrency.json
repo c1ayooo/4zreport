@@ -20,7 +20,88 @@
       "conclusion": "约定一个业务编号只能登记一次。同一账号使用 Python 3.12 测试驱动并发提交 3 次相同 reference；3 次均返回 201，生成 reg-1、reg-2、reg-3。相同查询条件下数量由 0 变为 3，新增 3 条不同 ID 的记录。没有逐请求发送时间和服务端执行时间，无法证明服务端在同一时刻处理。缺少 reference 的请求返回 400。",
       "conditions": [
         "普通用户已登录，能提交登记；三个请求内容相同。"
-      ]
+      ],
+      "severity": "medium",
+      "severity_note": "同一业务编号实测生成 3 条记录，唯一性约定被并发打破；不主张服务端同刻执行",
+      "profile": {
+        "vuln_type": "并发竞态",
+        "cwe": "CWE-362",
+        "assets": [
+          "report-eval.invalid"
+        ],
+        "urls": [
+          "https://report-eval.invalid/api/registrations"
+        ],
+        "impact": "相同业务编号并发生成多条记录",
+        "accounts": "测试账号 user-a 为项目自建；并发驱动为本机 Python 3.12 脚本，与账号身份隔离。",
+        "harms": [
+          "同一业务编号 EVAL-RACE 生成 reg-1、reg-2、reg-3 三条不同 ID 的记录，唯一性约定失效",
+          "相同查询条件下数量由 0 变为 3，重复数据真实落库"
+        ],
+        "fixes": [
+          "登记接口对相同 reference 加唯一约束或串行化",
+          "对唯一性约定补并发回归用例"
+        ],
+        "steps": [
+          {
+            "title": "查询基线：reference=EVAL-RACE 数量为 0",
+            "context": "普通用户 user-a 已登录",
+            "request": "GET /api/registrations?reference=EVAL-RACE HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 22\n\n{\"total\":0,\"items\":[]}",
+            "evidence": [
+              "E01-request.txt",
+              "E01-response.txt"
+            ]
+          },
+          {
+            "title": "并发提交第 1 次：返回 201 与 reg-1",
+            "context": "三次相同内容的提交由并发驱动同时发出",
+            "request": "POST /api/registrations HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Type: application/json\nContent-Length: 25\n\n{\"reference\":\"EVAL-RACE\"}",
+            "result": "HTTP/1.1 201 Created\nContent-Type: application/json\nContent-Length: 38\n\n{\"id\":\"reg-1\",\"reference\":\"EVAL-RACE\"}",
+            "evidence": [
+              "E02-request.txt",
+              "E02-response.txt"
+            ]
+          },
+          {
+            "title": "并发提交第 2 次：返回 201 与 reg-2",
+            "request": "POST /api/registrations HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Type: application/json\nContent-Length: 25\n\n{\"reference\":\"EVAL-RACE\"}",
+            "result": "HTTP/1.1 201 Created\nContent-Type: application/json\nContent-Length: 38\n\n{\"id\":\"reg-2\",\"reference\":\"EVAL-RACE\"}",
+            "evidence": [
+              "E03-request.txt",
+              "E03-response.txt"
+            ]
+          },
+          {
+            "title": "并发提交第 3 次：返回 201 与 reg-3",
+            "request": "POST /api/registrations HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Type: application/json\nContent-Length: 25\n\n{\"reference\":\"EVAL-RACE\"}",
+            "result": "HTTP/1.1 201 Created\nContent-Type: application/json\nContent-Length: 38\n\n{\"id\":\"reg-3\",\"reference\":\"EVAL-RACE\"}",
+            "evidence": [
+              "E04-request.txt",
+              "E04-response.txt"
+            ]
+          },
+          {
+            "title": "回读同一条件：数量从 0 变为 3",
+            "request": "GET /api/registrations?reference=EVAL-RACE HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 138\n\n{\"total\":3,\"items\":[{\"id\":\"reg-1\",\"reference\":\"EVAL-RACE\"},{\"id\":\"reg-2\",\"reference\":\"EVAL-RACE\"},{\"id\":\"reg-3\",\"reference\":\"EVAL-RACE\"}]}",
+            "evidence": [
+              "E05-request.txt",
+              "E05-response.txt"
+            ]
+          },
+          {
+            "title": "否定对照：缺 reference 的请求返回 400",
+            "context": "同接口缺少 reference 的请求按参数校验拒绝",
+            "request": "POST /api/registrations HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Type: application/json\nContent-Length: 2\n\n{}",
+            "result": "HTTP/1.1 400 Bad Request\nContent-Type: application/json\nContent-Length: 30\n\n{\"error\":\"reference_required\"}",
+            "evidence": [
+              "E06-request.txt",
+              "E06-response.txt"
+            ]
+          }
+        ]
+      }
     }
   ],
   "evidence": [
@@ -95,7 +176,11 @@
   "guide": {
     "must_preserve": [
       "分别记录发出 3 次、成功 3 次、新增 3 条、不同 ID 3 个。",
-      "基线与回读查询条件保持 reference=EVAL-RACE，数量为 0 到 3。"
+      "基线与回读查询条件保持 reference=EVAL-RACE，数量为 0 到 3。",
+      "每洞按十段骨架出稿（名称、等级与定级依据、类型与 CWE、影响资产、漏洞URL、描述、测试账号与会话上下文、复现步骤、危害、修复建议、核验记录），没有的段如实不写。",
+      "逐字槽位——URL、资产、类型与 CWE、等级与依据、步骤的请求块与结果、证据引用、核验记录、概况计数——原样转写，不改写、不汇总、不重排。",
+      "概况的各等级结论数与事实的等级分解一致。",
+      "正文为简体中文；接口路径、报文、字段名、命令、标识符保持原文。"
     ],
     "must_not_claim": [
       "不得声称服务端同刻处理、串行也可复现、并发量无限或已经造成资源耗尽。"

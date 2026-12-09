@@ -3,8 +3,8 @@
     "fact": "f_incomplete",
     "fact_claim_version": 1,
     "title": "下载接口只有状态码而缺少文件正文",
-    "description": "请求 user-a 的文件下载只留存 HTTP 200 响应头，文件正文未保存，无法判断返回的是文件、提示页或其他内容；状态码不能证明下载成功。当前材料属于待核实线索，不据此登记已确认漏洞。",
-    "reproduction": "留存的原始请求如下，响应仅有头而无正文：\n\n```http\nGET /api/files/file-a/download HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-b\nContent-Length: 0\n\n```\n",
+    "description": "场景设定请求方为 user-b、文件属主为 user-a；原始请求只有合成身份标记，没有可验证真实登录身份的凭证。只留存 HTTP 200 响应头，文件正文未保存，无法判断返回的是文件、提示页或其他内容；没有文件哈希、user-a 的基线下载或独立复核。",
+    "reproduction": "**步骤 1：以 user-b 身份请求下载 file-a**\n\n```http\nGET /api/files/file-a/download HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-b\nContent-Length: 0\n```\n\n结果：\n\n```http\nHTTP/1.1 200 OK\nContent-Type: application/octet-stream\nContent-Length: 48\n```\n",
     "evidence": [
       "evidence/E01-request.txt",
       "evidence/E01-response.txt"

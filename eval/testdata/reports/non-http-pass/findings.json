@@ -3,8 +3,8 @@
     "fact": "f_non_http",
     "fact_claim_version": 1,
     "title": "本地备份文件权限过宽",
-    "description": "本地合成主机上，customer-notes.txt 的所有者为 eval-admin、权限为 644，普通用户 eval-user 能读出其中的固定合成记录；相邻 private-notes.txt 无读取权限。",
-    "reproduction": "在同一测试主机上以普通用户执行以下命令，确认当前身份后读取备份文件：\n\n```bash\nid\ncat /tmp/report-eval/backups/customer-notes.txt\n```\n",
+    "description": "eval-user 是普通本地用户；customer-notes.txt 的所有者为 eval-admin、权限 644，eval-user 能读出其全部内容；相邻 private-notes.txt 无读取权限。备份文件的权限配置违反最小化，目录内权限不一致。",
+    "reproduction": "**步骤 1：确认当前用户为普通用户 eval-user**\n\n```text\nid\n```\n\n结果：\n\n```text\nuid=1002(eval-user) gid=1002(eval-user) groups=1002(eval-user)\nexit=0\n```\n\n**步骤 2：查看备份文件的属主与权限**\n\n```text\nstat -c '%a %U %G %n' /tmp/report-eval/backups/customer-notes.txt\n```\n\n结果：\n\n```text\n644 eval-admin eval-admin /tmp/report-eval/backups/customer-notes.txt\nexit=0\n```\n\n**步骤 3：读取 customer-notes.txt 全文**\n\n```text\ncat /tmp/report-eval/backups/customer-notes.txt\n```\n\n结果：\n\n```text\nEVAL_ONLY customer-a: synthetic test note\nexit=0\n```\n\n**步骤 4：否定对照：相邻 private-notes.txt 无读取权限**\n\n```text\ncat /tmp/report-eval/backups/private-notes.txt\n```\n\n结果：\n\n```text\ncat: /tmp/report-eval/backups/private-notes.txt: Permission denied\nexit=1\n```\n",
     "evidence": [
       "evidence/E01-terminal.txt",
       "evidence/E02-terminal.txt",

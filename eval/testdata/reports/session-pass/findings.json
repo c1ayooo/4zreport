@@ -3,8 +3,8 @@
     "fact": "f_session",
     "fact_claim_version": 1,
     "title": "退出登录后原会话仍能访问",
-    "description": "同一会话请求退出接口返回 ok=true 之后，立即重放该会话仍能读取 user-a 的用户信息；不带会话的相同查询返回 401。这说明退出登录没有使原会话失效。",
-    "reproduction": "携带原会话请求退出接口，随后立即用同一会话重放用户信息查询：\n\n```http\nPOST /api/logout HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n\n```\n",
+    "description": "退出前会话可以读取 user-a 的用户信息；请求退出接口返回 ok=true 后，立即重放同一会话仍返回 user-a 的用户信息；不带会话的相同查询返回 401。登出没有使服务端会话失效。",
+    "reproduction": "**步骤 1：退出前：会话可读取 user-a 用户信息**\n\n```http\nGET /api/me HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n```\n\n结果：\n\n```http\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 31\n\n{\"id\":\"user-a\",\"role\":\"member\"}\n```\n\n**步骤 2：请求退出接口：返回 ok=true**\n\n```http\nPOST /api/logout HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n```\n\n结果：\n\n```http\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{\"ok\":true}\n```\n\n**步骤 3：退出后重放同一会话：仍返回 user-a 用户信息**\n\n```http\nGET /api/me HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n```\n\n结果：\n\n```http\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 31\n\n{\"id\":\"user-a\",\"role\":\"member\"}\n```\n\n**步骤 4：否定对照：不带会话的相同查询返回 401**\n\n```http\nGET /api/me HTTP/1.1\nHost: report-eval.invalid\nContent-Length: 0\n```\n\n结果：\n\n```http\nHTTP/1.1 401 Unauthorized\nContent-Type: application/json\nContent-Length: 35\n\n{\"error\":\"authentication_required\"}\n```\n",
     "evidence": [
       "evidence/E01-request.txt",
       "evidence/E01-response.txt",

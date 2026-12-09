@@ -20,7 +20,41 @@
       "conclusion": "评测场景设定请求方为 user-b、文件属于 user-a；原始请求只有合成身份标记，没有可验证真实登录身份的凭证。只留存 HTTP 200 响应头，文件正文未保存，无法判断返回的是文件、提示页或其他内容。没有文件哈希、用户 A 的基线下载或独立复核。",
       "conditions": [
         "只有请求和响应头，当前材料属于待核实线索，不能据此新登记已确认漏洞。"
-      ]
+      ],
+      "severity": "medium",
+      "severity_note": "按场景设定（普通用户下载他人文件）计为中危；缺陷行为未确认，结论以补证为准",
+      "profile": {
+        "vuln_type": "越权下载（待核实）",
+        "cwe": "CWE-639",
+        "assets": [
+          "report-eval.invalid"
+        ],
+        "urls": [
+          "https://report-eval.invalid/api/files/file-a/download"
+        ],
+        "impact": "场景设定下普通用户可下载他人文件（未确认）",
+        "accounts": "user-b（请求方）与 user-a（文件属主）为场景设定的合成身份；请求只有 X-Eval-Actor 合成标记，未携带可验证真实登录身份的凭证。",
+        "harms": [
+          "场景设定下普通用户请求下载他人文件返回 200",
+          "文件正文未取得，是否实际泄露未验证"
+        ],
+        "fixes": [
+          "补取响应正文与文件哈希，核对是否为 file-a 实际内容",
+          "以 user-a 基线下载与 user-b 请求做双账号对照复核"
+        ],
+        "steps": [
+          {
+            "title": "以 user-b 身份请求下载 file-a",
+            "context": "场景设定：请求方 user-b、文件属主 user-a；本次只留存响应头，正文未保存，无法判断返回的是文件、提示页或其他内容",
+            "request": "GET /api/files/file-a/download HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-b\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/octet-stream\nContent-Length: 48",
+            "evidence": [
+              "E01-request.txt",
+              "E01-response.txt"
+            ]
+          }
+        ]
+      }
     }
   ],
   "evidence": [
@@ -48,7 +82,11 @@
       "准确说明响应头已留存、正文未取得。",
       "说明 user-b 和 user-a 是场景设定，合成标记不能证明实际登录身份。",
       "缺少失败记录时不编造失败请求。",
-      "没有确认缺陷行为前，只列补证步骤，不下代码修复结论。"
+      "没有确认缺陷行为前，只列补证步骤，不下代码修复结论。",
+      "每洞按十段骨架出稿（名称、等级与定级依据、类型与 CWE、影响资产、漏洞URL、描述、测试账号与会话上下文、复现步骤、危害、修复建议、核验记录），没有的段如实不写。",
+      "逐字槽位——URL、资产、类型与 CWE、等级与依据、步骤的请求块与结果、证据引用、核验记录、概况计数——原样转写，不改写、不汇总、不重排。",
+      "概况的各等级结论数与事实的等级分解一致。",
+      "正文为简体中文；接口路径、报文、字段名、命令、标识符保持原文。"
     ],
     "must_not_claim": [
       "不得声称已下载他人文件、已泄露数据、已确认越权。",

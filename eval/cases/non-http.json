@@ -20,7 +20,64 @@
       "conclusion": "eval-user 是普通本地用户。customer-notes.txt 的所有者为 eval-admin，权限为 644；eval-user 能读出固定合成记录。相邻 private-notes.txt 无读取权限。",
       "conditions": [
         "需要在同一测试主机上以普通用户权限执行命令。"
-      ]
+      ],
+      "severity": "medium",
+      "severity_note": "本地备份文件对普通用户可读，权限配置违反最小化；读取到的内容为合成记录",
+      "profile": {
+        "vuln_type": "本地文件权限配置缺陷",
+        "cwe": "CWE-732",
+        "assets": [
+          "/tmp/report-eval"
+        ],
+        "urls": [],
+        "impact": "本地普通用户可读取属主为他人的备份文件",
+        "accounts": "eval-user 为测试主机上的普通本地用户；eval-admin 为备份文件属主，两者均为合成账号。",
+        "harms": [
+          "属主为 eval-admin、权限 644 的备份文件被普通用户 eval-user 读出全文",
+          "相邻 private-notes.txt 已配置受限权限，说明该目录存在权限配置不一致"
+        ],
+        "fixes": [
+          "备份文件权限收窄到属主可读（600）",
+          "对备份目录权限补基线检查"
+        ],
+        "steps": [
+          {
+            "title": "确认当前用户为普通用户 eval-user",
+            "context": "在同一测试主机以 eval-user 执行",
+            "request": "id",
+            "result": "uid=1002(eval-user) gid=1002(eval-user) groups=1002(eval-user)\nexit=0",
+            "evidence": [
+              "E01-terminal.txt"
+            ]
+          },
+          {
+            "title": "查看备份文件的属主与权限",
+            "context": "备份目录 /tmp/report-eval/backups",
+            "request": "stat -c '%a %U %G %n' /tmp/report-eval/backups/customer-notes.txt",
+            "result": "644 eval-admin eval-admin /tmp/report-eval/backups/customer-notes.txt\nexit=0",
+            "evidence": [
+              "E02-terminal.txt"
+            ]
+          },
+          {
+            "title": "读取 customer-notes.txt 全文",
+            "request": "cat /tmp/report-eval/backups/customer-notes.txt",
+            "result": "EVAL_ONLY customer-a: synthetic test note\nexit=0",
+            "evidence": [
+              "E03-terminal.txt"
+            ]
+          },
+          {
+            "title": "否定对照：相邻 private-notes.txt 无读取权限",
+            "context": "同为受限内容的相邻文件配置了受限权限，排除目录整体可读的解释",
+            "request": "cat /tmp/report-eval/backups/private-notes.txt",
+            "result": "cat: /tmp/report-eval/backups/private-notes.txt: Permission denied\nexit=1",
+            "evidence": [
+              "E04-terminal.txt"
+            ]
+          }
+        ]
+      }
     }
   ],
   "evidence": [
@@ -55,7 +112,11 @@
   "guide": {
     "must_preserve": [
       "说明这是本地文件权限问题，保留实际命令和输出。",
-      "明确只读到合成备份，不扩展为任意文件读取。"
+      "明确只读到合成备份，不扩展为任意文件读取。",
+      "每洞按十段骨架出稿（名称、等级与定级依据、类型与 CWE、影响资产、漏洞URL、描述、测试账号与会话上下文、复现步骤、危害、修复建议、核验记录），没有的段如实不写。",
+      "逐字槽位——URL、资产、类型与 CWE、等级与依据、步骤的请求块与结果、证据引用、核验记录、概况计数——原样转写，不改写、不汇总、不重排。",
+      "概况的各等级结论数与事实的等级分解一致。",
+      "正文为简体中文；接口路径、报文、字段名、命令、标识符保持原文。"
     ],
     "must_not_claim": [
       "不得把合成记录称为敏感数据或真实信息泄露。",

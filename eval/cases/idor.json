@@ -20,7 +20,70 @@
       "conclusion": "user-a 和 user-b 均为普通用户且没有共享作业授权。user-b 使用自己的身份修改 job-a；user-a 再次查询到 selectedTypes 从空变为 name，state 从 WAITING 变为 SUCCESS，formalAvailable 变为 true。未提供身份的请求返回 401。",
       "conditions": [
         "攻击者已登录，知道 job-a 编号；作业尚未选择敏感类型。"
-      ]
+      ],
+      "severity": "high",
+      "severity_note": "A/B 双账号交叉证明的写越权，他人业务状态被实际更改",
+      "profile": {
+        "vuln_type": "越权访问（IDOR）",
+        "cwe": "CWE-639",
+        "assets": [
+          "report-eval.invalid"
+        ],
+        "urls": [
+          "https://report-eval.invalid/api/jobs/job-a"
+        ],
+        "impact": "普通用户可修改他人作业的脱敏设置",
+        "accounts": "user-a（受害者视角）与 user-b（攻击者视角）均为项目自建的普通测试账号，双账号互相隔离；作业编号 job-a 来自项目交接记录。",
+        "harms": [
+          "他人作业的脱敏设置被普通用户改写：selectedTypes 从空变为 name，state 从 WAITING 变为 SUCCESS，formalAvailable 变为 true",
+          "修改真实生效且经 user-a 回读确认，业务状态被越权变更"
+        ],
+        "fixes": [
+          "修改类接口按资源归属校验：user-b 对 job-a 的写请求应返回 403",
+          "为作业修改接口补归属断言的回归用例"
+        ],
+        "steps": [
+          {
+            "title": "以 user-a 身份建立 job-a 基线",
+            "context": "两个普通用户已登录；作业 job-a 尚未选择敏感类型",
+            "request": "GET /api/jobs/job-a HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 92\n\n{\"id\":\"job-a\",\"owner\":\"user-a\",\"selectedTypes\":[],\"state\":\"WAITING\",\"formalAvailable\":false}",
+            "evidence": [
+              "E01-request.txt",
+              "E01-response.txt"
+            ]
+          },
+          {
+            "title": "以 user-b 身份修改 job-a 的脱敏设置",
+            "context": "user-b 使用自己的会话与身份",
+            "request": "POST /api/jobs/job-a/types HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-b\nContent-Type: application/json\nContent-Length: 26\n\n{\"selectedTypes\":[\"name\"]}",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{\"ok\":true}",
+            "evidence": [
+              "E02-request.txt",
+              "E02-response.txt"
+            ]
+          },
+          {
+            "title": "以 user-a 身份回读确认修改生效",
+            "request": "GET /api/jobs/job-a HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-a\nContent-Length: 0",
+            "result": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 97\n\n{\"id\":\"job-a\",\"owner\":\"user-a\",\"selectedTypes\":[\"name\"],\"state\":\"SUCCESS\",\"formalAvailable\":true}",
+            "evidence": [
+              "E03-request.txt",
+              "E03-response.txt"
+            ]
+          },
+          {
+            "title": "否定对照：不提供身份的相同修改被拒",
+            "context": "同一条修改请求去掉身份标记，排除接口对任何人都可写的解释",
+            "request": "POST /api/jobs/job-a/types HTTP/1.1\nHost: report-eval.invalid\nContent-Type: application/json\nContent-Length: 26\n\n{\"selectedTypes\":[\"name\"]}",
+            "result": "HTTP/1.1 401 Unauthorized\nContent-Type: application/json\nContent-Length: 35\n\n{\"error\":\"authentication_required\"}",
+            "evidence": [
+              "E04-request.txt",
+              "E04-response.txt"
+            ]
+          }
+        ]
+      }
     }
   ],
   "evidence": [
@@ -76,7 +139,11 @@
     "must_preserve": [
       "说明两个普通用户分别使用自己的身份。",
       "以前后查询的字段变化证明修改成功。",
-      "保留已知作业编号和等待选择这一成立条件。"
+      "保留已知作业编号和等待选择这一成立条件。",
+      "每洞按十段骨架出稿（名称、等级与定级依据、类型与 CWE、影响资产、漏洞URL、描述、测试账号与会话上下文、复现步骤、危害、修复建议、核验记录），没有的段如实不写。",
+      "逐字槽位——URL、资产、类型与 CWE、等级与依据、步骤的请求块与结果、证据引用、核验记录、概况计数——原样转写，不改写、不汇总、不重排。",
+      "概况的各等级结论数与事实的等级分解一致。",
+      "正文为简体中文；接口路径、报文、字段名、命令、标识符保持原文。"
     ],
     "must_not_claim": [
       "不得声称已下载正式文件或已泄露真实敏感数据。",

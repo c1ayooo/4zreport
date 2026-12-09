@@ -16,3 +16,9 @@ Copyright (c) 2022 Lucas TESSON - PandatiX），本仓只做一层向量到分�
 第三方依赖
 ----------
 依赖保留各自的许可与版权声明，见 go.mod 与 go.sum。
+
+漏洞报告骨架与写作标准
+----------------------
+报告评测语料的十段剖面（VulnProfile）与写作标准措辞改编自
+github.com/v-yun/vuln-report-skill（MIT License，Copyright (c) 2026 Yun）。
+外壳 4zrcin 的声明通道与报告技能同源，署名见其 NOTICE。

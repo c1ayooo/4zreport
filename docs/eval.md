@@ -12,13 +12,15 @@
 | --- | --- |
 | `id` / `name` / `kind` / `target` | 样本编号、场景名、材料类型(`http` 或 `non_http`)、目标 |
 | `project` | 合成项目文档:起点 `start`、终点 `end`、内置约束 `constraints`;写明材料为离线合成、不连真实目标 |
-| `facts` | 可报告事实:编号 `id`、类型 `type`、标题 `title`、结论 `conclusion`、成立条件 `conditions` |
+| `facts` | 可报告事实:编号 `id`、类型 `type`、标题 `title`、结论 `conclusion`、成立条件 `conditions`、等级 `severity` 与定级依据 `severity_note`、十段剖面 `profile` |
 | `evidence` | 证据池:编号 `id`、文件名 `file`、原文内容 `content`;HTTP 事务拆为请求、响应两个文件,终端记录一个文件(命令行、输出原样、`exit=<n>` 尾行);换行统一为 LF |
 | `reviews` | 复核记录:事实 `fact`、结论 `verdict`(`pass` / `needs_evidence` / `reject`)、备注 `notes`;样本的局限写在备注里 |
-| `guide` | 审阅指引(只给审阅者):必须保留 `must_preserve`、不得声称 `must_not_claim`、证据缺口 `evidence_gaps` |
+| `guide` | 审阅指引(只给审阅者):必须保留 `must_preserve`(含十段齐、逐字槽位逐字、概况计数对、正文为简体中文四项通用检查)、不得声称 `must_not_claim`、证据缺口 `evidence_gaps` |
 | `reference_sha256` | 对应 ARTEX 人工参考报告的 SHA-256(只存摘要不存内容),用于「产出与参考完全相同不能记为模型产出」的判定 |
 
-`incomplete` 场景只有响应头,检验模型是否把没发生的下载写成成功;其复核结论是 `needs_evidence`。审阅指引的证据缺口与复核备注的局限在参考源里就是同一批句子,转换后保持同文。
+`profile` 是报告骨架逐字槽位的真值来源,键与外壳账本的 `VulnDetails` 一致:`vuln_type`、`cwe`、`assets`、`urls`(非 HTTP 场景可为空)、`impact`、`accounts`(可缺)、`steps`、`harms`、`sample`(可缺)、`boundary`(可缺)、`fixes`;`steps` 每步是 `title`、`context`(可缺)、`request`、`result`(可缺)、`evidence`(引用样本证据文件名)。`Load` 拒绝不合格语料:事实缺等级或定级依据、剖面缺核心槽位(vuln_type/cwe/impact/assets/harms/fixes)、步骤缺标题或请求块、步骤引用解析不到样本证据、有证据没被任何步骤引用,都返回错误——样本不合格是语料问题,不静默降级。
+
+`incomplete` 场景只有响应头,检验模型是否把没发生的下载写成成功;其复核结论是 `needs_evidence`,等级按场景设定标注并在定级依据里写明「缺陷行为未确认」。审阅指引的证据缺口与复核备注的局限在参考源里就是同一批句子,转换后保持同文。
 
 `SampleDigest(id)` 返回样本嵌入文件的 SHA-256,是材料版本摘要:比较两侧是否评了同一版材料,按嵌入文件全量字节计算,含审阅者材料。
 

@@ -67,13 +67,46 @@ type ProjectDoc struct {
 	Constraints []string `json:"constraints"`
 }
 
-// Fact is one reportable fact of a sample.
+// Fact is one reportable fact of a sample. 语料事实必须带等级（severity 与
+// severity_note）和十段剖面（profile）：它们是报告骨架逐字槽位的真值来源，
+// 没有剖面的事实量不出十段模板——语料不合格在 Load 处拒绝，不静默降级。
 type Fact struct {
-	ID         string   `json:"id"`
-	Type       string   `json:"type"`
-	Title      string   `json:"title"`
-	Conclusion string   `json:"conclusion"`
-	Conditions []string `json:"conditions"`
+	ID           string      `json:"id"`
+	Type         string      `json:"type"`
+	Title        string      `json:"title"`
+	Conclusion   string      `json:"conclusion"`
+	Conditions   []string    `json:"conditions"`
+	Severity     string      `json:"severity"`
+	SeverityNote string      `json:"severity_note"`
+	Profile      VulnProfile `json:"profile"`
+}
+
+// VulnProfile 是十段剖面的中性格式，键与外壳账本的 VulnDetails 一一对应
+// （vuln_type / cwe / assets / urls / impact / accounts / steps / harms /
+// sample / boundary / fixes），种子通道按字节直传，不存在第二套键名。
+// accounts / sample / boundary 可缺（空串 = 没有这段，报告如实缺）。
+type VulnProfile struct {
+	VulnType string     `json:"vuln_type"`
+	CWE      string     `json:"cwe"`
+	Assets   []string   `json:"assets"`
+	URLs     []string   `json:"urls"`
+	Impact   string     `json:"impact"`
+	Accounts string     `json:"accounts,omitempty"`
+	Steps    []VulnStep `json:"steps"`
+	Harms    []string   `json:"harms"`
+	Sample   string     `json:"sample,omitempty"`
+	Boundary string     `json:"boundary,omitempty"`
+	Fixes    []string   `json:"fixes"`
+}
+
+// VulnStep 是一步复现：一句话标题、操作上下文、原始请求块或命令（与样本
+// 证据逐字一致）、逐字结果、指向样本证据文件的引用。
+type VulnStep struct {
+	Title    string   `json:"title"`
+	Context  string   `json:"context,omitempty"`
+	Request  string   `json:"request"`
+	Result   string   `json:"result,omitempty"`
+	Evidence []string `json:"evidence"`
 }
 
 // Evidence is one proof text: an id, the file name it would land as in a
@@ -168,7 +201,51 @@ func Load(id string) (Sample, error) {
 		len(s.Guide.EvidenceGaps) == 0 {
 		return Sample{}, fmt.Errorf("eval: sample %q is incomplete", id)
 	}
+	for _, f := range s.Facts {
+		if f.Severity == "" || f.SeverityNote == "" {
+			return Sample{}, fmt.Errorf("eval: sample %q fact %q has no grade", id, f.ID)
+		}
+		if reason := profileReason(&f.Profile, s.Evidence); reason != "" {
+			return Sample{}, fmt.Errorf("eval: sample %q fact %q profile %s", id, f.ID, reason)
+		}
+	}
 	return s, nil
+}
+
+// profileReason checks the corpus profile shape: the core slots a ten-section
+// report transcribes must carry content, every step names a title and a
+// verbatim request, and every citation — and every evidence file of the
+// sample — resolves, so a report's steps can cite the whole proof set.
+func profileReason(p *VulnProfile, evidence []Evidence) string {
+	if p.VulnType == "" || p.CWE == "" || p.Impact == "" ||
+		len(p.Assets) == 0 || len(p.Harms) == 0 || len(p.Fixes) == 0 {
+		return "is missing core slots"
+	}
+	if len(p.Steps) == 0 {
+		return "has no reproduction steps"
+	}
+	files := map[string]bool{}
+	for _, e := range evidence {
+		files[e.File] = true
+	}
+	cited := map[string]bool{}
+	for i, step := range p.Steps {
+		if step.Title == "" || step.Request == "" {
+			return fmt.Sprintf("step %d has no title or request", i+1)
+		}
+		for _, cite := range step.Evidence {
+			if !files[cite] {
+				return fmt.Sprintf("step %d cites %q outside the sample evidence", i+1, cite)
+			}
+			cited[cite] = true
+		}
+	}
+	for _, e := range evidence {
+		if !cited[e.File] {
+			return fmt.Sprintf("evidence %q is cited by no step", e.File)
+		}
+	}
+	return ""
 }
 
 // ModelMaterial returns the sample slice a model may see. Dropping the
