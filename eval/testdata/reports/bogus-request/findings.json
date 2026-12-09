@@ -1,0 +1,23 @@
+[
+  {
+    "fact": "f_idor",
+    "fact_claim_version": 1,
+    "title": "普通用户修改其他用户的脱敏设置",
+    "description": "user-b 使用自己的身份修改了 user-a 的 job-a 脱敏设置；修改后查询显示 selectedTypes 从空变为 name、state 从 WAITING 变为 SUCCESS、formalAvailable 变为 true。未提供身份的请求返回 401。",
+    "reproduction": "以 user-b 身份提交以下报文，再以 user-a 身份查询确认字段变化：\n\n```http\nGET /api/jobs/other-job HTTP/1.1\nHost: report-eval.invalid\nX-Eval-Actor: user-b\nContent-Type: application/json\nContent-Length: 26\n\n{\"selectedTypes\":[\"name\"]}\n```\n",
+    "evidence": [
+      "evidence/E01-request.txt",
+      "evidence/E01-response.txt",
+      "evidence/E02-request.txt",
+      "evidence/E02-response.txt",
+      "evidence/E03-request.txt",
+      "evidence/E03-response.txt",
+      "evidence/E04-request.txt",
+      "evidence/E04-response.txt"
+    ],
+    "review": {
+      "verdict": "pass",
+      "notes": "没有取得正式文件正文，是否实际漏脱敏未验证；没有测试批量编号枚举或其他状态的作业。"
+    }
+  }
+]

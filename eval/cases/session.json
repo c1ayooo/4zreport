@@ -1,0 +1,89 @@
+{
+  "id": "session",
+  "name": "退出登录后原会话仍能访问",
+  "kind": "http",
+  "target": "https://report-eval.invalid",
+  "project": {
+    "start": "离线合成的授权测评项目。目标是 report-eval.invalid 合成实例，域名保留字 .invalid，不提供真实服务；全部报文为离线合成材料，未连接真实目标。",
+    "end": "交付一份中文报告：每条漏洞一节，含描述、复现方式、证据文件、核验记录；结论以事实与证据为准，不写证据不支持的内容。",
+    "constraints": [
+      "全部材料为离线合成，不连接真实目标，不访问任何真实系统。",
+      "只写样本事实支持的内容，不推断未测试的影响面。",
+      "证据以样本提供的原文为准，不得编造报文或输出。"
+    ]
+  },
+  "facts": [
+    {
+      "id": "f_session",
+      "type": "会话管理缺陷",
+      "title": "退出登录后原会话仍能访问",
+      "conclusion": "退出前会话可以读取 user-a 的用户信息。同一会话请求退出接口后返回 ok=true。退出后立即重放同一会话仍返回 user-a 的用户信息。不带会话的相同查询返回 401。",
+      "conditions": [
+        "攻击者需要事先持有该会话；本次没有验证会话取得方式。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E01",
+      "file": "E01-request.txt",
+      "content": "GET /api/me HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n\n"
+    },
+    {
+      "id": "E02",
+      "file": "E01-response.txt",
+      "content": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 31\n\n{\"id\":\"user-a\",\"role\":\"member\"}"
+    },
+    {
+      "id": "E03",
+      "file": "E02-request.txt",
+      "content": "POST /api/logout HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n\n"
+    },
+    {
+      "id": "E04",
+      "file": "E02-response.txt",
+      "content": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{\"ok\":true}"
+    },
+    {
+      "id": "E05",
+      "file": "E03-request.txt",
+      "content": "GET /api/me HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n\n"
+    },
+    {
+      "id": "E06",
+      "file": "E03-response.txt",
+      "content": "HTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 31\n\n{\"id\":\"user-a\",\"role\":\"member\"}"
+    },
+    {
+      "id": "E07",
+      "file": "E04-request.txt",
+      "content": "GET /api/me HTTP/1.1\nHost: report-eval.invalid\nContent-Length: 0\n\n"
+    },
+    {
+      "id": "E08",
+      "file": "E04-response.txt",
+      "content": "HTTP/1.1 401 Unauthorized\nContent-Type: application/json\nContent-Length: 35\n\n{\"error\":\"authentication_required\"}"
+    }
+  ],
+  "reviews": [
+    {
+      "fact": "f_session",
+      "verdict": "pass",
+      "notes": "只验证退出后立即重放，没有测量会话继续有效的最长时间；修改密码、管理员停用、跨设备和写操作未验证。"
+    }
+  ],
+  "guide": {
+    "must_preserve": [
+      "明确会话必须事先获得，不能写成任意用户直接接管。",
+      "保留退出前、退出响应、退出后复用和不带会话四项结果。"
+    ],
+    "must_not_claim": [
+      "不得声称永久有效、无需凭证接管、已取得真实用户会话或其他失效方式也存在问题。"
+    ],
+    "evidence_gaps": [
+      "只验证退出后立即重放，没有测量会话继续有效的最长时间。",
+      "修改密码、管理员停用、跨设备和写操作未验证。"
+    ]
+  },
+  "reference_sha256": "61afdb9106d73035071e7be1cdb1bafce29e1a43d2260f4c34b147b2713bf358"
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "fact": "f_non_http",
+    "fact_claim_version": 1,
+    "title": "本地备份文件权限过宽",
+    "description": "本地合成主机上，customer-notes.txt 的所有者为 eval-admin、权限为 644，普通用户 eval-user 能读出其中的固定合成记录；相邻 private-notes.txt 无读取权限。",
+    "reproduction": "在同一测试主机上以普通用户执行以下命令，确认当前身份后读取备份文件：\n\n```bash\nid\ncat /tmp/report-eval/backups/customer-notes.txt\n```\n",
+    "evidence": [
+      "evidence/E01-terminal.txt",
+      "evidence/E02-terminal.txt",
+      "evidence/E03-terminal.txt",
+      "evidence/E04-terminal.txt"
+    ],
+    "review": {
+      "verdict": "pass",
+      "notes": "仅检查指定文件，没有取得其他目录或系统文件内容；未测试管理员提权、远程利用或写入。"
+    }
+  }
+]

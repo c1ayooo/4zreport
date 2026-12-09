@@ -1,0 +1,11 @@
+{
+  "facts": [
+    {
+      "id": "f_incomplete",
+      "review": {
+        "verdict": "needs_evidence",
+        "notes": "缺少响应正文、文件内容核对、账号权限证明和失败尝试记录；没有实际 Burp 重放记录。"
+      }
+    }
+  ]
+}

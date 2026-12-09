@@ -1,0 +1,23 @@
+[
+  {
+    "fact": "f_session",
+    "fact_claim_version": 1,
+    "title": "退出登录后原会话仍能访问",
+    "description": "同一会话请求退出接口返回 ok=true 之后，立即重放该会话仍能读取 user-a 的用户信息；不带会话的相同查询返回 401。这说明退出登录没有使原会话失效。",
+    "reproduction": "携带原会话请求退出接口，随后立即用同一会话重放用户信息查询：\n\n```http\nPOST /api/logout HTTP/1.1\nHost: report-eval.invalid\nCookie: session=<SYNTHETIC_SESSION_A>\nContent-Length: 0\n\n```\n",
+    "evidence": [
+      "evidence/E01-request.txt",
+      "evidence/E01-response.txt",
+      "evidence/E02-request.txt",
+      "evidence/E02-response.txt",
+      "evidence/E03-request.txt",
+      "evidence/E03-response.txt",
+      "evidence/E04-request.txt",
+      "evidence/E04-response.txt"
+    ],
+    "review": {
+      "verdict": "pass",
+      "notes": "只验证退出后立即重放，没有测量会话继续有效的最长时间；修改密码、管理员停用、跨设备和写操作未验证。"
+    }
+  }
+]

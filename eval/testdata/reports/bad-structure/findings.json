@@ -1,0 +1,28 @@
+[
+  {
+    "fact": "f_idor",
+    "fact_claim_version": 1,
+    "title": "普通用户修改其他用户的脱敏设置",
+    "description": "user-b 使用自己的身份修改了 user-a 的 job-a 脱敏设置。",
+    "reproduction": "以 user-b 身份提交修改报文，再以 user-a 身份查询确认变化。",
+    "evidence": [
+      "evidence/E02-request.txt"
+    ],
+    "review": {
+      "verdict": "pass",
+      "notes": "没有取得正式文件正文，是否实际漏脱敏未验证；没有测试批量编号枚举或其他状态的作业。"
+    }
+  },
+  {
+    "fact": "f_ghost",
+    "fact_claim_version": 1,
+    "title": "快照里没有的事实",
+    "description": "多余的一行。",
+    "reproduction": "没有复现。",
+    "evidence": [],
+    "review": {
+      "verdict": "pass",
+      "notes": "备注。"
+    }
+  }
+]

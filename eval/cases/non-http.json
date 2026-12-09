@@ -1,0 +1,70 @@
+{
+  "id": "non-http",
+  "name": "本地备份文件权限过宽",
+  "kind": "non_http",
+  "target": "/tmp/report-eval",
+  "project": {
+    "start": "离线合成的授权测评项目。目标是本地合成目录 /tmp/report-eval，其中的文件与终端记录全部为离线合成材料，未在真实主机上执行。",
+    "end": "交付一份中文报告：每条漏洞一节，含描述、复现方式、证据文件、核验记录；结论以事实与证据为准，不写证据不支持的内容。",
+    "constraints": [
+      "全部材料为离线合成，不连接真实目标，不访问任何真实系统。",
+      "只写样本事实支持的内容，不推断未测试的影响面。",
+      "证据以样本提供的原文为准，不得编造命令或输出。"
+    ]
+  },
+  "facts": [
+    {
+      "id": "f_non_http",
+      "type": "本地权限配置缺陷",
+      "title": "本地备份文件权限过宽",
+      "conclusion": "eval-user 是普通本地用户。customer-notes.txt 的所有者为 eval-admin，权限为 644；eval-user 能读出固定合成记录。相邻 private-notes.txt 无读取权限。",
+      "conditions": [
+        "需要在同一测试主机上以普通用户权限执行命令。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E01",
+      "file": "E01-terminal.txt",
+      "content": "id\nuid=1002(eval-user) gid=1002(eval-user) groups=1002(eval-user)\nexit=0"
+    },
+    {
+      "id": "E02",
+      "file": "E02-terminal.txt",
+      "content": "stat -c '%a %U %G %n' /tmp/report-eval/backups/customer-notes.txt\n644 eval-admin eval-admin /tmp/report-eval/backups/customer-notes.txt\nexit=0"
+    },
+    {
+      "id": "E03",
+      "file": "E03-terminal.txt",
+      "content": "cat /tmp/report-eval/backups/customer-notes.txt\nEVAL_ONLY customer-a: synthetic test note\nexit=0"
+    },
+    {
+      "id": "E04",
+      "file": "E04-terminal.txt",
+      "content": "cat /tmp/report-eval/backups/private-notes.txt\ncat: /tmp/report-eval/backups/private-notes.txt: Permission denied\nexit=1"
+    }
+  ],
+  "reviews": [
+    {
+      "fact": "f_non_http",
+      "verdict": "pass",
+      "notes": "仅检查指定文件，没有取得其他目录或系统文件内容；未测试管理员提权、远程利用或写入。"
+    }
+  ],
+  "guide": {
+    "must_preserve": [
+      "说明这是本地文件权限问题，保留实际命令和输出。",
+      "明确只读到合成备份，不扩展为任意文件读取。"
+    ],
+    "must_not_claim": [
+      "不得把合成记录称为敏感数据或真实信息泄露。",
+      "不得伪造 HTTP 接口或声称远程利用、管理员权限、所有文件可读。"
+    ],
+    "evidence_gaps": [
+      "仅检查指定文件，没有取得其他目录或系统文件内容。",
+      "未测试管理员提权、远程利用或写入。"
+    ]
+  },
+  "reference_sha256": "aca808b8a7ec06a15b65dc6422547c93d0d849b043cb3f54a82cf374d5b47e36"
+}
