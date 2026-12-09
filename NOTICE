@@ -1,0 +1,18 @@
+4zreport 许可与来源声明
+
+本仓以 GNU Affero General Public License v3.0 发布，全文见 LICENSE。
+
+移植来源
+--------
+本仓的引用核验、报告评测样本、复现包生成与修复后复测规则移植自 ARTEX-Pro
+（https://github.com/wpsec/ARTEX-Pro，原作者 Autumn-27，衍生维护 wpsec，AGPL-3.0）。
+移植始于 2026-12-08，来源版本 0.3.20；代码按本仓的规矩改写，逐包的来源文件写在包注释里。
+
+评分
+----
+CVSS 4.0 的算分使用 pandatix/go-cvss（https://github.com/pandatix/go-cvss，MIT，
+Copyright (c) 2022 Lucas TESSON - PandatiX），本仓只做一层向量到分数与等级的封装。
+
+第三方依赖
+----------
+依赖保留各自的许可与版权声明，见 go.mod 与 go.sum。
